@@ -1,0 +1,299 @@
+% 最优化方法自学讲义。图示均由 TikZ 绘制，使用 XeLaTeX 连续编译两次。
+\documentclass[UTF8,fontset=none,zihao=-4,a4paper]{ctexart}
+\usepackage[left=26mm,right=26mm,top=25mm,bottom=25mm,headheight=16pt]{geometry}
+\IfFontExistsTF{Songti SC}{
+  \setCJKmainfont{Songti SC}[BoldFont={Songti SC Bold}]
+  \setCJKsansfont{Songti SC}[BoldFont={Songti SC Bold}]
+}{
+  \setCJKmainfont{FandolSong-Regular.otf}[BoldFont={FandolSong-Bold.otf}]
+  \setCJKsansfont{FandolSong-Regular.otf}[BoldFont={FandolSong-Bold.otf}]
+}
+\IfFontExistsTF{Times New Roman}{
+  \setmainfont{Times New Roman}
+}{
+  \setmainfont{texgyretermes-regular.otf}[
+    BoldFont=texgyretermes-bold.otf,ItalicFont=texgyretermes-italic.otf,
+    BoldItalicFont=texgyretermes-bolditalic.otf]
+}
+\usepackage{amsmath,booktabs,tabularx,array,enumitem,fancyhdr,needspace}
+\usepackage{unicode-math}
+\setmathfont{texgyretermes-math.otf}
+\usepackage{xcolor,tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[breakable,skins]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={最优化方法},pdfsubject={运筹学建模与最优化理论基础}}
+
+\definecolor{Theme}{HTML}{35566E}
+\definecolor{BoxBack}{HTML}{F2F6F8}
+\definecolor{BoxLine}{HTML}{B8C8D3}
+\newtcolorbox{infobox}[1]{
+  enhanced,breakable,colback=BoxBack,colframe=BoxLine,coltitle=Theme,
+  colbacktitle=BoxBack,fonttitle=\normalsize\bfseries,title={#1},
+  boxrule=0.5pt,arc=0pt,left=9pt,right=9pt,top=4pt,bottom=4pt,
+  toptitle=5pt,bottomtitle=3pt,before skip=5pt,after skip=5pt,parbox=false
+}
+\tikzset{>=Stealth,every node/.style={font=\small},
+  axis/.style={->,thin},curve/.style={Theme,semithick},
+  helper/.style={Theme,densely dashed,thin},region/.style={fill=BoxBack}}
+\newcounter{worked}[section]
+\renewcommand{\theworked}{\thesection.\arabic{worked}}
+\newenvironment{worked}[1]{%
+  \par\Needspace{6\baselineskip}\refstepcounter{worked}%
+  \begin{infobox}{例 \theworked\quad #1}%
+}{\end{infobox}}
+\newcounter{diagram}[section]
+\renewcommand{\thediagram}{\thesection-\arabic{diagram}}
+\newcommand{\diagramcaption}[1]{%
+  \par\nobreak\smallskip\refstepcounter{diagram}{\small 图 \thediagram\quad #1\par}}
+\newcommand{\term}[1]{\textbf{#1}}
+\newcommand{\sol}{\par\noindent\textbf{解}\quad}
+\newcommand{\ans}[1]{\par\Needspace{3\baselineskip}\noindent\textbf{\ref{#1}}\quad}
+\newcommand{\chapterpage}[1]{\clearpage\section{#1}}
+\newcommand{\backsection}[1]{%
+  \clearpage\phantomsection\section*{#1}\markboth{#1}{}%
+  \addcontentsline{toc}{section}{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\transpose}{^{\mathsf T}}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\cone}{\operatorname{cone}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\ctexset{section={format=\large\bfseries,beforeskip=0pt,afterskip=14pt},
+  subsection={format=\normalsize\bfseries,beforeskip=12pt,afterskip=6pt},
+  subsubsection={format=\normalsize\bfseries,beforeskip=8pt,afterskip=4pt}}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\linespread{1.22}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2.5pt}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.25}
+\setlist{itemsep=4pt,topsep=5pt,parsep=0pt,leftmargin=2em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\allowdisplaybreaks[2]
+\raggedbottom
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small 最优化方法}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+
+\hypersetup{pdftitle={最优化方法速查表},pdfsubject={第 1 至 4 章}}
+\fancyhead[L]{\small 最优化方法\quad 第 1--4 章速查表}
+\newcommand{\topic}[1]{\clearpage\section*{#1}\markboth{#1}{}\pdfbookmark[1]{#1}{p\thepage}}
+\newcommand{\key}[1]{\par\medskip\noindent\textcolor{Theme}{\bfseries #1}\par\nobreak}
+\begin{document}
+\topic{01\quad 建模与微分}
+\begin{infobox}{按题型翻页}
+第 2 页查凸性与最优性，第 3 页查极点与极方向，第 4 页查换基，第 5 页查对偶与灵敏度，第 6 页查下降与收敛，第 7 页查一维搜索。
+\end{infobox}
+\key{先定单位，再写一行约束}
+设 $x_i$ 为第 $i$ 种产品的计划产量，$a_{ji}$ 为单位产品耗用的第 $j$ 种资源，$b_j$ 为供应量，$c_i$ 为单位净利。连续生产计划写成
+\[
+ \max\sum_i c_ix_i,\qquad \sum_i a_{ji}x_i\le b_j\ (\forall j),\quad l_i\le x_i\le u_i.
+\]
+最低需求用 $\ge$，精确平衡用 $=$。整件加 $x_i\in\mathbb Z$。背包选取用 $x_i\in\{0,1\}$，容量限制 $\sum_iw_ix_i\le W$。互斥写 $x_i+x_j\le1$，选 $i$ 必选 $j$ 写 $x_i\le x_j$。启用变量 $y_i$ 与产量相连可用 $0\le x_i\le U_i y_i$，固定成本在利润中扣 $F_i y_i$。
+\key{长度、正交与投影}
+$\norm{x}_2^2=x\transpose x$，$|x\transpose y|\le\norm x\norm y$。沿 $d$ 走 $t$，距离为 $|t|\norm d$。投影到非零向量 $d$ 张成的直线为 $d(d\transpose x)/(d\transpose d)$。满列秩矩阵 $U$ 的列空间投影满足
+\[
+ p=U(U\transpose U)^{-1}U\transpose x,\qquad U\transpose(x-p)=0.
+\]
+\key{梯度、Hesse 矩阵与二阶展开}
+记 $g=\nabla f(x)$，$H=\nabla^2 f(x)$。若 $f$ 二阶连续可微，
+\[
+ f(x+h)=f(x)+g\transpose h+\tfrac12h\transpose Hh+o(\norm h^2).
+\]
+沿参数的方向导数为 $g\transpose d$，沿单位距离的导数为 $g\transpose d/\norm d$。当 $g\ne0$，单位方向中 $-g/\norm g$ 下降最快。
+\[
+\begin{array}{c|cc}
+ f(x)&\nabla f(x)&\nabla^2 f(x)\\\hline
+ x\transpose Ax &(A+A\transpose)x&A+A\transpose\\
+ \tfrac12\norm{Ax-b}^2&A\transpose(Ax-b)&A\transpose A\\
+ \tfrac12x\transpose Qx+c\transpose x\ (Q=Q\transpose)&Qx+c&Q
+\end{array}
+\]
+自检时对交叉项 $6x_1x_2$ 求两次混合偏导，$H_{12}=H_{21}=6$。
+
+\topic{02\quad 凸性与最优性}
+\key{证明集合凸}
+任取 $x,y\in S$ 和 $0\le t\le1$，将 $z=(1-t)x+ty$ 代入全部约束。证伪只需找两个可行点使其中点不可行。任意凸集的交仍凸，并集未必凸。
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+组合 $\sum_i\lambda_i v_i$ & 系数约束 & 生成集合\\\midrule
+线性 & 无 & 张成空间\\
+仿射 & $\sum\lambda_i=1$ & 仿射包\\
+凸 & $\lambda_i\ge0,\ \sum\lambda_i=1$ & 凸包\\
+非负 & $\lambda_i\ge0$ & 凸锥包\\\bottomrule
+\end{tabular}
+\end{center}
+$k+1$ 个点仿射无关等价于 $v_i-v_0$（$1\le i\le k$）线性无关。它们的凸包为 $k$ 维单纯形，凸组合系数唯一。
+\key{证明函数凸}
+在凸定义域先看定义，再看光滑性。以下导数判据按开凸域使用。
+\begin{align*}
+ f((1-t)x+ty)&\le(1-t)f(x)+tf(y),\\
+ f(y)&\ge f(x)+\nabla f(x)\transpose(y-x)\quad\text{（可微）},\\
+ d\transpose\nabla^2 f(x)d&\ge0\quad\text{（二阶连续可微，任意 $x,d$）}.
+\end{align*}
+非负加权和、逐点最大值和仿射复合保持凸性。凸函数下水平集 $\{x:f(x)\le a\}$ 凸，逆命题不成立，例如 $x^3$ 的下水平集都是半直线。
+\key{正定、半正定与严格凸}
+实对称矩阵正定看全部顺序主子式为正，半正定看全部主子式非负。二阶矩阵 $\left(\begin{smallmatrix}a&b\\b&c\end{smallmatrix}\right)$ 半正定当且仅当 $a,c\ge0$ 且 $ac\ge b^2$。处处正定足以推出严格凸。$x^4$ 严格凸，但在零点二阶导为零。
+\begin{infobox}{最小值存在、最优与唯一分别判断}
+非空紧集上连续函数达到最小值。凸集上凸函数的局部极小点全局最优，严格凸时至多一个。可微凸问题的充要条件为 $x^\star\in S$ 且
+$\nabla f(x^\star)\transpose(y-x^\star)\ge0$ 对每个 $y\in S$ 成立。内点可令梯度为零。边界例为 $\min_{x\ge2}(x-1)^2$，最优点 2 的导数为 2。
+\end{infobox}
+
+\topic{03\quad 极点、极方向与无界性}
+\begin{infobox}{适用形式}
+$P=\{x:Ax=b,x\ge0\}\ne\varnothing$，$A\in\R^{m\times n}$ 满行秩。先删相容的冗余等式。若 $\rank(A)<\rank([A\mid b])$，等式本身矛盾。
+\end{infobox}
+\key{列举极点}
+选 $m$ 列组成 $B$，跳过奇异矩阵。令 $x_N=0$，解 $Bx_B=b$。保留 $x_B\ge0$ 的解并按原变量顺序还原、去重。最多检查 $\binom nm$ 个基。基变量有零即退化。也可直接检查正分量对应列是否线性无关。
+\key{列举极方向}
+衰退方向满足 $Ad=0,d\ge0$。对每个非基列解 $Bu=a_j$，若 $u\le0$，取 $d_B=-u,d_N=e_j$。还原顺序，去掉正比例重复。方向判断用齐次方程，右端 $b$ 只用于点。
+\key{用表示定理决定目标是否有界}
+写成 $x=\sum_i\lambda_i v_i+\sum_j\mu_j d_j$，其中 $\lambda_i,\mu_j\ge0$ 且 $\sum_i\lambda_i=1$。极点部分是加权平均，射线部分可任意放大。
+\begin{itemize}
+\item 极大化若存在 $c\transpose d_j>0$，沿该射线向上无界。否则比较所有极点的最大值。极小化将判据改为 $c\transpose d_j<0$。
+\item 对最优极点作凸组合，再加任意目标增量为零的极方向的非负组合，得到全部最优解。
+\end{itemize}
+\begin{worked}{有无穷多个可行点，最优值仍可有限}
+约束 $x_1+x_2=2,x_2-x_3=1,x\ge0$。令 $x_3=t$，则 $x=(1-t,1+t,t)$，$0\le t\le1$。两端点即全部极点。若另加自由增加的非负变量 $x_4$，便多出极方向 $e_4$。
+
+最大化 $x_1+x_4$ 时沿 $e_4$ 无界。最大化 $x_1$ 时最优值为 1，全部最优点为 $(1,1,0,s)$，$s\ge0$。最大化 $x_1-x_4$ 时只有 $(1,1,0,0)$ 最优。
+\end{worked}
+\key{从极方向转到单纯形表}
+单纯形法直接用 $c\transpose d=c_j-c_B\transpose B^{-1}a_j$ 判断收益。若某个 $u_i>0$，则 $d_{B_i}<0$，只能走有限步，按下一页做比值检验。
+
+\topic{04\quad 单纯形表与人工变量}
+\begin{infobox}{全页按极大化，检验数取收益减机会成本}
+$Ax=b,x\ge0$。记 $\bar A=B^{-1}A$，$\bar b=B^{-1}b$，$y\transpose=c_B\transpose B^{-1}$，$\sigma_j=c_j-y\transpose a_j$。基列为单位列，基检验数为零。
+\[
+ x_B=\bar b-\bar A_Nx_N,\qquad z=c_B\transpose\bar b+\sigma_N\transpose x_N.
+\]
+\end{infobox}
+\key{初表}
+负右端先整行变号。$\le$ 加松弛，$\ge$ 减剩余，自由量拆差，非正量取负。先找可行基，缺单位列再加人工量。人工变量在基中时须先消去目标行中的基变量。
+\key{按表的符号选算法}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule
+右端 & 检验数 & 下一步\\\midrule
+$\bar b\ge0$ & $\sigma\le0$ & 读最优解，非基量置零。\\
+$\bar b\ge0$ & 有正数 & 原单纯形，先选正检验数列 $j$，再在 $\bar a_{ij}>0$ 中取最小 $\bar b_i/\bar a_{ij}$。无候选则无界。\\
+有负数 & $\sigma\le0$ & 对偶单纯形，先选负右端行 $r$，再在 $\bar a_{rj}<0$ 中取最小 $\sigma_j/\bar a_{rj}$。无候选则不可行。\\
+有负数 & 有正数 & 重新找可行基，可用两阶段法。\\\bottomrule
+\end{tabularx}
+\end{center}
+\key{主元运算}
+$R_r\gets R_r/\bar a_{rj}$，其余行 $R_i\gets R_i-\bar a_{ij}R_r$。右端同步变换。检验数行减 $\sigma_jR_r$，若同行写右端，按 $\sigma x-z=-z_0$ 存 $-z_0$。原单纯形一步利润增量为 $\sigma_j\theta$。
+\key{特殊情形}
+比值可取零，分母必须严格符合符号。退化时换基可不换点。最优表的零检验数非基列若允许正步长，则有多解。防循环可用 Bland 最小编号规则。
+\key{人工量何时删除}
+大 $M$ 法用 $\max(z-M\sum u_i)$。两阶段法先求 $\min\sum u_i$，正值说明不可行。零值时将仍在基内的零人工量换出，必要时删去冗余零行。删人工列，恢复原目标并重新计算全部检验数。
+
+\topic{05\quad 对偶与灵敏度}
+\key{写对偶时先交换行列}
+\[
+ \max\{c\transpose x:Ax\le b,x\ge0\}
+ \longleftrightarrow
+ \min\{b\transpose y:A\transpose y\ge c,y\ge0\}.
+\]
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+极大端约束 & 极小端变量 & 极大端变量 & 极小端约束\\\midrule
+$\le$ & $\ge0$ & $\ge0$ & $\ge$\\
+$=$ & 自由 & 自由 & $=$\\
+$\ge$ & $\le0$ & $\le0$ & $\le$\\\bottomrule
+\end{tabular}
+\end{center}
+\key{给出最优性证据}
+先验两侧可行，再验 $c\transpose x=b\transpose y$。也可逐项验
+\[
+ y_i(b-Ax)_i=0,\qquad x_j(A\transpose y-c)_j=0.
+\]
+资源有剩余则价格为零，变量正则对应约束取等。等号成立不能推出乘子正。一侧无界推出另一侧不可行，两侧可以同时不可行。
+\key{最优表改变一项，哪些量需要重算}
+以下沿用第 4 页的极大化约定。影子价格为 $y\transpose=c_B\transpose B^{-1}$。原松弛列为单位阵时，终表相应列给出 $B^{-1}$，对应检验数为 $-y_i$。
+\begin{itemize}
+\item 非基利润 $c_j+\delta$。只查 $\sigma_j+\delta\le0$。
+\item 第 $r$ 个基利润加 $\delta$。对所有非基列联立 $\sigma_j-\delta\bar a_{rj}\le0$。原基仍最优时，收益增量 $\delta\bar b_r$。
+\item 资源变为 $b+h$。只查 $\bar b+B^{-1}h\ge0$。在此范围内收益增量为 $y\transpose h$。若越界，先检查对偶单纯形法。
+\item 新产品 $(a,c)$。算 $c-y\transpose a$，非正则旧解补零仍最优，正则用 $B^{-1}a$ 作新列检验步长。
+\item 新约束。先代旧解，满足则保留。违反则加松弛量并消去旧基变量，得到负右端后用对偶单纯形法。
+\end{itemize}
+\begin{infobox}{例 10 的验算数据}
+原解 $(4,2)$，$z=14$，$y=(3/2,1/8,0)$。第一项资源单独由 8 改至 $[4,10]$ 内，目标值为 $14+1.5(b_1-8)$。区间外须重新求解。
+\end{infobox}
+
+\topic{06\quad 下降方向、步长与收敛}
+\key{把多元问题化为一元问题}
+令 $x_+=x+\lambda d$，$\Phi(\lambda)=f(x+\lambda d)$。有
+\[
+ \Phi'(\lambda)=\nabla f(x+\lambda d)\transpose d,\qquad
+ \Phi''(\lambda)=d\transpose\nabla^2 f(x+\lambda d)d.
+\]
+$\Phi'(0)<0$ 保证足够小的正步长下降。若为零，检查高阶项。对 $Ax\le b$ 从可行点出发，只取 $(Ad)_i>0$ 的行计算
+\[
+ \lambda_{\max}=\min_i\frac{b_i-(Ax)_i}{(Ad)_i}.
+\]
+无候选则上界无限。若有等式 $Ex=h$，先验 $Ed=0$。非负限制另给 $\lambda\le x_j/(-d_j)$，只在 $d_j<0$ 时使用。
+\key{正定二次型的精确搜索}
+$A=A\transpose\succ0$，$f=\tfrac12x\transpose Ax-b\transpose x$，$g=Ax-b$。沿非零方向整线搜索有
+\[
+ \lambda_*=-\frac{g\transpose d}{d\transpose Ad},\quad
+ g_+=g+\lambda_*Ad,\quad g_+\transpose d=0.
+\]
+若 $d=-g\ne0$，取 $\lambda_*=g\transpose g/(g\transpose Ag)$。受闭区间限制时把驻点截到区间内。边界最优不要求导数为零。
+\key{共轭与有限步终结}
+$d_i\transpose Ad_j=0$（$i\ne j$）表示关于 $A$ 共轭。非零共轭方向线性无关。沿完整的一组共轭方向逐次精确搜索，后一步保留前面方向的梯度正交性，精确算术下最多 $n$ 步到解。
+\key{判断速度时先写误差 $e_k=\norm{x^{(k)}-x^\star}$}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+速度 & 充分大时的判据 & 例子\\\midrule
+线性 & $e_{k+1}\le qe_k,\quad 0<q<1$ & $2^{-k}$\\
+超线性 & $e_{k+1}/e_k\to0$ & $1/k!$\\
+二阶 & $e_{k+1}\le Ce_k^2$ & $2^{-2^k}$\\\bottomrule
+\end{tabular}
+\end{center}
+超线性时 $\norm{x^{(k+1)}-x^{(k)}}/e_k\to1$。全局收敛看允许的初值范围。迭代收敛到驻点后，仍须另判最优性。
+
+\topic{07\quad 一维搜索}
+\key{没有区间先用进退法}
+从 $t_0$ 试 $t_0+h$。下降则继续，升高则反向。步长逐次加倍，找到 $a<b<c$ 且 $\Phi(b)<\min\{\Phi(a),\Phi(c)\}$ 后取 $[a,c]$。检查定义域和步长边界。单调函数可能无法括住极小点。
+\key{有单峰区间，按可用信息缩短}
+记 $L=b-a$，$\tau=(\sqrt5-1)/2\approx0.618$，$u=a+(1-\tau)L,v=a+\tau L$。
+\begin{itemize}
+\item 黄金分割。$\Phi(u)>\Phi(v)$ 保留 $[u,b]$，旧 $v$ 变新左点。否则保留 $[a,v]$，旧 $u$ 变新右点。首轮算两次，之后每轮新算一次。
+\item 导数中点法。$m=(a+b)/2$。$\Phi'(m)>0$ 留左半，$<0$ 留右半。导数为零即停须有驻点为极小点的保证。
+\end{itemize}
+缩短因子 $r=\tau$ 或 $1/2$。中点误差至多 $r^kL_0/2$。若要求位置误差 $\le\varepsilon$，则 $k\ge\lceil\log(2\varepsilon/L_0)/\log r\rceil$，至少取零次。若要求区间长 $\le\varepsilon$，去掉式中的 2。
+\key{牛顿与三点二次插值}
+牛顿步 $t_+=t-\Phi'(t)/\Phi''(t)$。对 $a<b<c$，记 $s_1=(\Phi(b)-\Phi(a))/(b-a)$，$s_2=(\Phi(c)-\Phi(b))/(c-b)$。插值顶点为
+\[
+ t_*=\frac{a+b}{2}-\frac{s_1(c-a)}{2(s_2-s_1)}.
+\]
+曲率不正、分母过小或候选点越界时，退回区间缩短法。
+\begin{infobox}{不精确搜索，先检查 $s=\Phi'(0)<0$}
+课件取 $\alpha=0.1,\beta=0.7$。对 $t>0$，先验充分下降，再选一种曲率条件。
+\[
+\begin{aligned}
+ \text{Armijo}\quad &\Phi(t)\le\Phi(0)+\alpha ts,\\
+ \text{Wolfe 曲率}\quad &\Phi'(t)\ge\beta s,\\
+ \text{强 Wolfe 曲率}\quad &|\Phi'(t)|\le-\beta s.
+\end{aligned}
+\]
+从 1 试起，下降不足则减半，下降足够但斜率过负则乘 $3/2$。求可接受区间时要将两个不等式与 $t>0$ 取交集。
+\end{infobox}
+\end{document}

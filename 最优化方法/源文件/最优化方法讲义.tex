@@ -22,7 +22,7 @@
 \usetikzlibrary{arrows.meta,calc}
 \usepackage[breakable,skins]{tcolorbox}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={最优化方法},pdfsubject={运筹学建模与最优化理论基础}}
+\hypersetup{pdftitle={最优化方法},pdfsubject={建模、最优化理论、线性规划与一维搜索}}
 
 \definecolor{Theme}{HTML}{35566E}
 \definecolor{BoxBack}{HTML}{F2F6F8}
@@ -855,6 +855,265 @@ x=\tfrac23 v_1+\tfrac13 v_2+\tfrac43 r_1+\tfrac23 r_2
 \item\label{ex:unbounded} 沿用练习 \ref{ex:rays} 的可行集，分别最小化 $x_1+x_3-x_4$ 与 $x_1-x_4$。判断每个问题的最优值是否有限，并在取到最优值时写出全部最优解。
 \end{enumerate}
 
+\chapterpage{线性规划}\label{sec:lp}
+第一章的钢厂模型有许多产品。若有 $n$ 个变量、$m$ 个独立等式，第二章的枚举法最多要检查 $\binom nm$ 组基。单纯形法每次只换一列，利用目标函数决定往哪条边走，利用非负约束决定能走多远。
+
+\subsection{标准化与初始基}
+本章统一写成 $\max c\transpose x$，约束为 $Ax=b,\ x\ge0$，$A$ 满行秩。为便于选初始基，先将负右端所在行乘 $-1$，同时翻转不等号。极小化 $f$ 改为极大化 $-f$，最后把最优值变号。对 $\le$ 加松弛量，对 $\ge$ 减剩余量。自由变量写成 $x^+-x^-$，非正变量写成 $-u$，新变量均非负。
+
+\begin{worked}{一次变换涉及三个符号}
+将 $\min(2u-v)$，$-u+v\le-3$，$u$ 自由、$v\le0$ 化为标准形式。
+\sol 令 $u=p-q,v=-r$。原约束等价于 $p-q+r\ge3$，故
+\[
+\max(-2p+2q-r),\qquad p-q+r-s=3,\quad p,q,r,s\ge0.
+\]
+取 $p$ 为基即有可行解。虽然减去了剩余量，这一行已有可用的单位列。
+\end{worked}
+
+\subsection{沿一条边换基}
+按列分块 $A=(B,N)$，令 $\bar b=B^{-1}b,\ \bar A=B^{-1}A$。从等式消去基变量，得
+\[
+ x_B=\bar b-\bar A_N x_N,\qquad
+ z=c_B\transpose\bar b+\sum_{j\in N}\sigma_j x_j,\quad
+ \sigma_j=c_j-c_B\transpose B^{-1}a_j.
+\]
+下标 $j\in N$ 表示非基列。若 $\bar b\ge0$，令 $x_N=0$ 即得基本可行解。检验数 $\sigma_j$ 是单独增加 $x_j$ 一个单位并同步调整基变量时的净收益。若所有检验数非正，任一可行解的目标值都不超过当前常数项，故已最优。
+
+取 $\sigma_j>0$，令 $x_j=\theta$，其余非基变量保持零。第 $i$ 个基变量变为 $\bar b_i-\theta\bar a_{ij}$。只有 $\bar a_{ij}>0$ 的行会限制步长，故
+\[
+ \theta^\star=\min_{i:\bar a_{ij}>0}\frac{\bar b_i}{\bar a_{ij}},
+ \qquad \Delta z=\sigma_j\theta^\star .
+\]
+取达到最小比值的行 $r$，原基变量出基。将该行除以主元 $\bar a_{rj}$，再把其余各行及目标行的第 $j$ 列消为零。若没有正元素，第二章的方向 $d_B=-\bar a_j,d_N=e_j$ 满足 $Ad=0,d\ge0$，沿它目标无限增大。
+
+\begin{worked}{设备分配，课件例 1、例 4}
+甲、乙每件利润分别为 1500、2500 元，三台设备的可用机时为 65、40、75。按连续产量求解。
+\sol 记三台设备的剩余机时为 $x_3,x_4,x_5$。初表为
+\[
+\begin{array}{c|rrrrr|r}
+ &x_1&x_2&x_3&x_4&x_5&\bar b\\\hline
+ x_3&3&2&1&0&0&65\\
+ x_4&2&1&0&1&0&40\\
+ x_5&0&3&0&0&1&75\\\hline
+ \sigma&1500&2500&0&0&0&\multicolumn{1}{c}{}
+\end{array}
+\]
+先让 $x_2$ 进基。三个比值为 $32.5,40,25$，故 $x_5$ 出基。第三行除以 3，再从前两行分别减去新行的 2 倍、1 倍，得
+\[
+ x_3=15-3x_1+\tfrac23x_5,\quad x_4=15-2x_1+\tfrac13x_5,\quad
+ x_2=25-\tfrac13x_5.
+\]
+此时 $z=62500+1500x_1-\tfrac{2500}3x_5$。让 $x_1$ 进基，取 $\min(15/3,15/2)=5$，$x_3$ 出基。消去 $x_1$ 后
+\[
+ x_1=5-\tfrac13x_3+\tfrac29x_5,\quad
+ x_4=5+\tfrac23x_3-\tfrac19x_5,\quad
+ z=70000-500x_3-500x_5.
+\]
+故生产甲 5 件、乙 25 件，设备 B 剩余 5 小时。连续最优解恰好为整数，因而也解决了要求整件生产的问题。
+\end{worked}
+
+若最小比值为零，换基后点不动，称为退化换基。为防循环，可按 Bland 规则在可进基列中取编号最小者，比值并列时取基变量编号最小者出基。最优表中若非基检验数为零，沿该列能走正步长才直接得到另一最优点。
+
+\subsection{人工变量、大 M 法与两阶段法}
+当现有列难以凑成可行基时，在缺少基列的行加人工变量 $u_i$。大 $M$ 法在极大化目标中扣除 $M\sum u_i$，把 $M$ 当作优先于普通收益的符号大数。两阶段法先最小化 $w=\sum u_i$。若原问题可行，取所有人工量为零便有 $w=0$。反过来，$w^\star=0$ 时非负人工量必全为零，删去它们就得到原问题可行解。
+
+若零值人工变量仍在基中，用该行非零的非人工非基列换出它。若删去人工列后该行化为 $0=0$，可删冗余行。第二阶段恢复原目标，按当前基重算检验数。
+
+\begin{worked}{从第一阶段过渡到第二阶段，课件例 5}
+求 $\max(5x_1+2x_2+3x_3-x_4)$，变量非负，且
+\[
+x_1+2x_2+3x_3=15,\quad 2x_1+x_2+5x_3=20,\quad
+x_1+2x_2+4x_3+x_4=26.
+\]
+\sol 前两行分别加 $x_5,x_6$，第三行用 $x_4$。起始 $w=35-3x_1-3x_2-8x_3$。选能降低 $w$ 的 $x_1$ 进基，比值为 $15,10,26$，故 $x_6$ 出基。此时令 $x_3=x_6=0$，有 $x_1=10-x_2/2$，$x_5=5-3x_2/2$，$x_4=16-3x_2/2$。增加 $x_2$ 至 $10/3$，$x_5$ 出基，$w=0$。
+
+删人工列后以 $x_3=t$ 表示原解，得
+\[
+ x_1=(25-7t)/3,\quad x_2=(10-t)/3,\quad x_4=11-t,
+ \qquad z=(112-25t)/3.
+\]
+由 $t\ge0$ 知 $t=0$ 最优，最优值为 $112/3$。
+\end{worked}
+
+\subsection{对偶、互补松弛与影子价格}
+回到设备分配题。给每小时机时标价 $y_i\ge0$，若每件产品占用的机时总价至少抵得上其利润，全部设备的总价就是利润上界。求最紧的上界得到
+\[
+ \max_{x\ge0}\{c\transpose x:Ax\le b\}
+ \quad\longleftrightarrow\quad
+ \min_{y\ge0}\{b\transpose y:A\transpose y\ge c\}.
+\]
+对任意可行对，$c\transpose x\le y\transpose Ax\le b\transpose y$，称为弱对偶。强对偶定理说明一方有有限最优解时，另一方也有最优解且最优值相等。一方目标无界推出另一方不可行。一方不可行时，另一方也可能不可行。
+
+\begin{infobox}{混合约束的对应关系}
+原问题取极大。原约束 $\le,=,\ge$ 分别对应 $y_i\ge0$、自由、$y_i\le0$。原变量 $x_j\ge0$、自由、$x_j\le0$ 分别对应对偶约束 $\ge,=,\le$。原问题取极小时可从对偶一侧反读。
+\end{infobox}
+对上面的对称形式，将差额拆成两项，
+\[
+ b\transpose y-c\transpose x=y\transpose(b-Ax)+x\transpose(A\transpose y-c).
+\]
+每个乘积非负，故可行对最优当且仅当每项乘积为零。设备 B 有剩余，故 $y_B=0$。两种产品均生产，故 $3y_A=1500$、$2y_A+3y_C=2500$。得到 $y=(500,0,500)\transpose$，总价 $65\times500+75\times500=70000$，与生产利润相等。
+
+由 $y\transpose=c_B\transpose B^{-1}$，在基保持最优时，右端改变量 $\Delta b$ 带来 $y\transpose\Delta b$ 的收益变化。这里 A 多一小时值 500 元。增加 $h$ 小时后甲增产 $h/3$，B 的剩余量为 $5-2h/3$，故这一价格只可直接用于 $0\le h\le7.5$ 的增量。
+
+\subsection{对偶单纯形法与灵敏度分析}
+若 $\sigma\le0$ 而有 $\bar b_r<0$，先选负右端行出基。要提高该行基变量，只能增加满足 $\bar a_{rj}<0$ 的非基变量。若不存在这样的列，该行无法满足非负性，原问题不可行。否则取
+\[
+ j\in\arg\min_{k:\bar a_{rk}<0}\frac{\sigma_k}{\bar a_{rk}}.
+\]
+消元后 $\sigma'_k=\sigma_k-(\sigma_j/\bar a_{rj})\bar a_{rk}$。当 $\bar a_{rk}<0$ 时，最小比值保证新检验数非正，其余列也不会变正。重复到右端非负，即同时满足两侧可行性。
+
+\begin{worked}{同一张最优表的四种改动，课件例 10}
+求 $\max(2x_1+3x_2)$，约束为 $x_1+2x_2\le8$，$4x_1\le16$，$4x_2\le12$，$x_1,x_2\ge0$。按行加松弛变量 $x_3,x_4,x_5$。
+\sol 选 $x_1,x_2,x_5$ 为基，直接解出
+\[
+\begin{aligned}
+ x_1&=4-x_4/4,& x_2&=2-x_3/2+x_4/8,\\
+ x_5&=4+2x_3-x_4/2,& z&=14-3x_3/2-x_4/8.
+\end{aligned}
+\]
+故最优点为 $(4,2)$，影子价格为 $(3/2,1/8,0)$。以下每次均从这张表出发。
+
+\term{改利润。} 若 $c_1=2+\delta$，把 $\delta x_1$ 加到目标行，$x_4$ 的检验数变为 $-1/8-\delta/4$。故 $c_1\ge3/2$ 时原基仍最优。若只改非基变量利润，只须把改变量加到该列检验数。
+
+\term{改资源。} 若第一行右端变为 $8+h$，基解变为 $(4,2+h/2,4-2h)$。三项非负给出 $-4\le h\le2$，区间内 $z^\star=14+3h/2$。
+
+\term{加产品。} 新列 $(2,6,3)\transpose$、利润 5 的检验数为 $5-2(3/2)-6(1/8)=5/4$。增加 $x_6=t$，保持 $x_3=x_4=0$，得 $(x_1,x_2,x_5)=(4-3t/2,2-t/4,4-2t)$。到 $t=2$ 时 $x_5$ 出基。新目标为 $16.5-x_3/4-7x_4/16-5x_5/8$，故新最优点为 $(1,1.5,2)$，按产品顺序列出。
+
+\term{加约束。} 另从原题加入 $3x_1+2x_2\le15$，新松弛量 $x_6=-1+x_3+x_4/2$。两比值为 $3/2$ 与 $1/4$，故 $x_4$ 进基。代回得 $z=13.75-5x_3/4-x_6/4$。令 $x_3=x_6=0$，解为 $(3.5,2.25,0,2,3,0)\transpose$。课件第 93 页的松弛量有笔误，直接验算可得 $16-4(3.5)=2$，$15-3(3.5)-2(2.25)=0$。
+\end{worked}
+
+\subsection{本章练习}
+\begin{enumerate}[label=3.\arabic*.,ref=3.\arabic*,leftmargin=3em]
+\item\label{ex:price} 设备题中仅将 A 的容量改为 74。能否沿用原影子价格？求新最优解并用对偶验算。
+\item\label{ex:profit} 例 10 只改乙的利润为 $p$，求原基保持最优的区间，并在上端点给出另一最优点。
+\item\label{ex:phase} 对 $x_1+x_2\ge4$、$2x_1+2x_2\le6$、$x\ge0$ 建立第一阶段问题，求最小人工量。
+\end{enumerate}
+
+\chapterpage{最优化搜索算法的结构与一维搜索}\label{sec:search}
+第三章选定进基列后，利润沿边线性变化，最小比值给出能走的最远距离。换成非线性目标，沿同一方向可能先降后升，最好的步长往往落在区间内部。
+
+\subsection{迭代点、下降方向与可行步长}
+从 $x^{(k)}$ 出发，先检验停止条件，再选方向 $d^{(k)}$，求步长 $\lambda_k$，最后更新 $x^{(k+1)}=x^{(k)}+\lambda_kd^{(k)}$。省略上标，令
+\[
+ I=\{\lambda\ge0:x+\lambda d\in S\},\qquad \Phi(\lambda)=f(x+\lambda d).
+\]
+由第一章的链式法则，
+\[
+ \Phi'(\lambda)=\nabla f(x+\lambda d)\transpose d,\qquad
+ \Phi''(\lambda)=d\transpose\nabla^2f(x+\lambda d)d.
+\]
+若 $\Phi'(0)<0$，则由导数定义，充分小的正步长使函数值严格下降。还须有 $[0,\eta]\subset I$，其中 $\eta>0$。对 $Ax\le b$，把 $x+\lambda d$ 代入各行得
+\[
+ \lambda_{\max}=\min_{i:a_i\transpose d>0}
+ \frac{b_i-a_i\transpose x}{a_i\transpose d},
+\]
+此处 $a_i\transpose$ 表示第 $i$ 行，空集取 $+\infty$。有等式 $Ex=h$ 时须另验 $Ed=0$。若最小比值为零，当前方向不能前进。
+
+\begin{worked}{方向可行，整步却不可行}
+设 $f(u,v)=(u-3)^2+2(v-1)^2$，约束 $u+v\le2$，从原点沿 $d=(3,2)\transpose$ 搜索。
+\sol $\Phi(\lambda)=17\lambda^2-26\lambda+11$，故 $\Phi'(0)=-26$。直线上的驻点是 $13/17$，但 $5\lambda\le2$。可行区间上导数始终为负，故取 $\lambda=2/5$，到达 $(6/5,4/5)$。该点沿本方向已无法继续，换方向仍可能下降。例如沿 $(1,-1)$ 的方向导数为 $-14/5$。
+\end{worked}
+无约束可微问题常检查 $\norm{\nabla f(x)}\le\varepsilon$。小步长也可能来自约束、舍入或搜索失败。约束问题应检查可行性及可行方向上的最优性条件。
+
+\subsection{收敛、收敛速度和二次终结性}
+按课件约定，算法有限步到达解集，或无穷点列的每个聚点都属于解集，称为收敛。用后一种判据时应另说明聚点存在，例如点列留在紧的下水平集中。全局收敛讨论任意允许初值，局部收敛只保证充分靠近解时成立。这里的初值范围与解是否为全局极小点是两个问题。
+
+设点列趋于 $x^\star$ 且 $e_k=\norm{x^{(k)}-x^\star}>0$。以下估计均对充分大的 $k$ 成立。
+\begin{itemize}
+\item 线性收敛要求 $e_{k+1}\le q e_k$，其中常数 $0<q<1$。
+\item 超线性收敛要求 $e_{k+1}/e_k\to0$。
+\item 二阶收敛要求 $e_{k+1}\le C e_k^2$，其中 $C>0$。两端除以 $e_k$ 即知它蕴含超线性收敛。
+\end{itemize}
+三角不等式给出
+\[
+ 1-\frac{e_{k+1}}{e_k}\le
+ \frac{\norm{x^{(k+1)}-x^{(k)}}}{e_k}
+ \le 1+\frac{e_{k+1}}{e_k}.
+\]
+超线性收敛时，中间的比值趋于 1。因此相邻两点的距离近似反映更新前的误差。
+
+对 $f(x)=\tfrac12x\transpose Ax-b\transpose x$，$A=A\transpose\succ0$，记 $g=Ax-b$。展开得
+\[
+ \Phi(\lambda)=f(x)+\lambda g\transpose d+\tfrac12\lambda^2 d\transpose Ad,
+ \qquad \lambda^\star=-\frac{g\transpose d}{d\transpose Ad}.
+\]
+沿整条直线精确极小化后，$g_{\rm new}\transpose d=0$。若后续方向 $p$ 满足 $d\transpose Ap=0$，沿 $p$ 再走一步只会使这一内积增加 $\lambda d\transpose Ap=0$。所以已取得的正交关系一直保留。
+
+非零方向两两 $A$ 共轭时线性无关。事实上，若 $\sum_i\alpha_i d_i=0$，左乘 $d_j\transpose A$ 得 $\alpha_jd_j\transpose Ad_j=0$，故 $\alpha_j=0$。沿一组完整的共轭方向逐次精确搜索，精确算术下至多 $n$ 步后梯度与整个空间正交，只能为零。这说明了二次终结性。二阶收敛描述误差缩小的速度，二次终结性描述特定函数上的有限步求解。
+
+\subsection{进退法与单峰区间}
+设 $\Phi$ 在极小点左边严格递减、右边严格递增。若 $u<v$ 且 $\Phi(u)>\Phi(v)$，极小点不可能在 $u$ 或其左侧，否则从 $u$ 到 $v$ 应递增。反向比较同理。若两值相等，极小点落在两点之间。
+
+没有初始区间时，先试 $\lambda_0+h$。若下降，沿原方向加倍步长前进。若上升，按课件从 $\lambda_0$ 向反向试 $2h$。每次保留最近三点，直至按位置排序后两端函数值均高于中间。搜索受限时先检查边界，单调函数可能始终找不到三点，应限制试探次数。
+
+\begin{worked}{从试探点到误差上界}
+对 $\Phi(t)=(t-3)^2$，从 0 以初始步长 1 向右试探。
+\sol 各点 $0,1,3,7$ 的函数值为 $9,4,0,16$。只看函数值的大小关系，最后三点给出区间 $[1,7]$。下面继续用此区间演示缩短过程。
+\end{worked}
+
+\subsection{黄金分割法与中点法}
+记 $L=b-a$，在 $u=a+(1-\tau)L$ 和 $v=a+\tau L$ 取值，其中 $1/2<\tau<1$。若保留 $[a,v]$，希望原来的 $u$ 恰为新区间右试点，即 $1-\tau=\tau^2$。解得 $\tau=(\sqrt5-1)/2$。对称性保证保留右段时也可复用一个函数值。
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+比较结果 & 保留区间 & 可复用的点\\\midrule
+$\Phi(u)>\Phi(v)$ & $[u,b]$ & 旧 $v$ 成为新左试点\\
+$\Phi(u)\le\Phi(v)$ & $[a,v]$ & 旧 $u$ 成为新右试点\\\bottomrule
+\end{tabular}
+\end{center}
+上例首轮 $u\approx3.292,v\approx4.708$，保留 $[1,4.708]$。第二轮只需新算 $2.416$ 处的值，比较后保留 $[2.416,4.708]$。实际计算应保留足够有效数字。缩短 $k$ 次后 $L_k=\tau^kL_0$。若输出中点，位置误差至多 $L_k/2$。要求位置误差不超过 $0.01$，本例需 $k\ge\lceil\log(0.02/6)/\log\tau\rceil=12$ 次。
+
+若函数可微且导数为零即为极小点，可在单峰区间用中点法。取 $m=(a+b)/2$，导数为正则令 $b=m$，为负则令 $a=m$，为零则停止。每次区间减半。单峰性本身不能排除非极小的水平切点，例如 $t^3$ 在 $[-1,1]$ 上严格递增而 $t=0$ 处导数为零。
+
+\subsection{牛顿法与三点二次插值}
+在 $t_k$ 处用 Taylor 二次式近似 $\Phi$，令近似式导数为零得到
+\[
+ t_{k+1}=t_k-\frac{\Phi'(t_k)}{\Phi''(t_k)}.
+\]
+曲率为正时该点是近似式的极小点。若曲率太小或试点超出已有区间，可先用中点或黄金分割缩短区间。
+
+\begin{worked}{严格凸函数上的牛顿迭代，课件第 27--28 页}
+令 $\Phi(t)=\int_0^t\arctan s\,\mathrm ds$。比较 $t_1=1$ 与 $t_1=2$。
+\sol $\Phi'(t)=\arctan t$，$\Phi''(t)=1/(1+t^2)>0$，唯一极小点为零。迭代为 $t_{k+1}=t_k-(1+t_k^2)\arctan t_k$。
+\[
+\begin{array}{c|rrrr}
+ k&1&2&3&4\\\hline
+ t_k&1&-0.5708&0.1169&-0.0011\\
+ t_k&2&-3.5357&13.95&\text{绝对值继续增大}
+\end{array}
+\]
+当 $|t|\ge2$ 时，$\arctan|t|>1$，故下一点绝对值大于 $1+t^2-|t|>|t|$，且每次至少增加 1。远处曲率很小，使牛顿步跨过极小点后越走越远。
+\end{worked}
+
+若仅有三个函数值，设 $a<b<c$，令
+\[
+ s_1=\frac{\Phi(b)-\Phi(a)}{b-a},\quad
+ s_2=\frac{\Phi(c)-\Phi(b)}{c-b},\quad D=\frac{s_2-s_1}{c-a}.
+\]
+插值式 $q(t)=\Phi(a)+s_1(t-a)+D(t-a)(t-b)$ 逐点满足给定数据。令 $q'(t)=0$ 得 $t_*=(a+b)/2-s_1/(2D)$。例如三点 $(0,5),(1,2),(4,5)$ 给出 $s_1=-3,s_2=1,D=1$，顶点为 2。仅在 $D>0$ 且试点位于区间内部时采用，随后用真实函数值更新区间。
+
+\subsection{不精确一维搜索}
+设 $s=\Phi'(0)<0$。课件取 $0<\alpha<1/2$，$\alpha<\beta<1$，要求同时满足
+\[
+ \Phi(\lambda)\le\Phi(0)+\alpha\lambda s,\qquad
+ \Phi'(\lambda)\ge\beta s.
+\]
+第一式为 Armijo 充分下降条件，要求实际下降至少达到线性预测下降的 $\alpha$ 倍。第二式为 Wolfe 曲率条件，防止在斜率仍很负时过早停下。强 Wolfe 条件将第二式换成 $|\Phi'(\lambda)|\le-\beta s$，同时限制越过极小点后的正斜率。
+
+\begin{worked}{哪些步长可以接受}
+设 $\Phi(t)=(t-2)^2$，取 $\alpha=0.1,\beta=0.7$，要求 $t>0$。
+\sol $s=-4$。充分下降给出 $t^2-4t\le-0.4t$，即 $t\le3.6$。曲率条件给出 $2t-4\ge-2.8$，即 $t\ge0.6$。普通 Wolfe 区间为 $[0.6,3.6]$，强 Wolfe 区间为 $[0.6,3.4]$。初试 $t=1$ 已可接受，精确极小点为 2。
+\end{worked}
+课件从 1 开始试，充分下降失败则减半，充分下降成立而斜率过负则乘 $3/2$。若已经找到过小与过大的试点，可在两者之间细分，避免来回试探。
+
+\subsection{本章练习}
+\begin{enumerate}[label=4.\arabic*.,ref=4.\arabic*,leftmargin=3em]
+\item\label{ex:rate} 比较 $e_k=2^{-k},1/k!,2^{-2^k}$ 的收敛速度。
+\item\label{ex:conj} 取 $A=\operatorname{diag}(1,2)$，$b=(2,4)\transpose$，从零沿 $(2,1)\transpose, (1,-1)\transpose$ 依次精确搜索，求两个步长。
+\item\label{ex:gold} 初始区间长 8，要求中点位置误差至多 $0.05$。黄金分割法与导数中点法分别至少缩短几次？
+\item\label{ex:wolfe} 对 $\Phi(t)=t^2-6t+10$，取 $\alpha=0.1,\beta=0.5$，求正步长的普通与强 Wolfe 区间。
+\end{enumerate}
+
 \backsection{主要结论与术语}
 \begin{center}
 \begin{tabularx}{\linewidth}{l Y}
@@ -877,8 +1136,12 @@ x=\tfrac23 v_1+\tfrac13 v_2+\tfrac43 r_1+\tfrac23 r_2
 
 记号 $x^\star$ 表示一个最优解，$f^\star$ 表示最优值。$f'(x;d)$ 沿 $x+td$ 按参数 $t$ 计量。$H\succeq0$ 表示半正定，$H\succ0$ 表示正定。$\conv$ 生成凸包，$\cone$ 生成包含原点的锥，$\operatorname{rec}P$ 收集衰退方向及零向量。
 
+\subsection*{换基与搜索}
+极大化采用 $\sigma_j=c_j-c_B\transpose B^{-1}a_j$。原单纯形法保持右端非负，对偶单纯形法保持检验数非正。两者同时满足即最优。沿 $d$ 搜索时看 $\Phi'(0)=\nabla f(x)\transpose d$，再检查允许的步长。单峰区间可按函数值缩短，正定二次型可直接求驻点。
 \subsection*{课件与教材对应}
 讲义第 \ref{sec:model} 章依据课程课件《运筹学思想与运筹学建模》，对应教材第 1 章（印刷页 1--19）。讲义第 \ref{sec:theory} 章依据课程课件《基本概念和基本理论》，对应教材第 2 章（印刷页 20--36）。课件的钢厂、背包、二次函数和极点案例用于说明相应方法，数值示例和章末练习按自学需要另行编写。
+
+第 3 章依据《线性规划》（93 页），第 4 章依据《最优化搜索算法的结构与一维搜索》（32 页）。设备题和例 10 沿用课件数据，计算过程重新推导。第 4 章的牛顿迭代沿用课件函数，其余演算题与章末练习为补充题。
 
 课程教材为侯福均、吴祈宗编著《运筹学与最优化方法》第 3 版，机械工业出版社，2022 年，ISBN 978-7-111-70295-5。凸集分离及凸函数判别可参阅 S. Boyd 与 L. Vandenberghe 的 \href{https://web.stanford.edu/~boyd/cvxbook/}{\textit{Convex Optimization}} 第 2--4 章。
 
@@ -961,5 +1224,21 @@ v_3=(0,2,0,1)\transpose.
 
 \ans{ex:unbounded}
 第一目标在 $r$ 上的代价为零。在三个极点上的值依次为 $1,3,-1$，最小值为 $-1$。由等式直接化简，$x_1+x_3-x_4=2x_1-1$，恰在 $x_1=0$ 时取到 $-1$。所以全部最优解为 $(0,2,t,1+t)\transpose$，$t\ge0$。第二目标在 $r$ 上的代价为 $-1$，沿 $v_3+tr$ 得 $x_1-x_4=-1-t\to-\infty$，故向下无界。
+
+\subsection*{第 3 章}
+\ans{ex:price} 增量 9 超过 $7.5$。由 B、C 取等号得 $(7.5,25)$，耗用 A 为 $72.5$，利润 $73750$。对偶取 $(0,750,1750)$，两列机时价格分别为 $1500,2500$，总价 $40\times750+75\times1750=73750$。两侧可行且等值，故最优。这里按连续模型计算。
+
+\ans{ex:profit} 两检验数为 $-p/2$ 和 $-1/2+p/8$，故 $0\le p\le4$。取 $p=4$，令 $x_3=0$ 并增加 $x_4$ 到 8，得 $(2,3)$，与 $(4,2)$ 的收益均为 16。
+
+\ans{ex:phase} 令 $x_1+x_2-s+u=4$，$2x_1+2x_2+t=6$，所有变量非负，最小化 $u$。第二行给出 $x_1+x_2\le3$，故 $u\ge1$。取 $x_1=3,x_2=s=t=0$ 可达，原问题不可行。
+
+\subsection*{第 4 章}
+\ans{ex:rate} 第一列比值恒为 $1/2$，线性收敛。第二列比值为 $1/(k+1)\to0$，但 $e_{k+1}/e_k^2=k!/(k+1)\to\infty$，超线性而达不到二阶。第三列满足 $e_{k+1}=e_k^2$，二阶收敛。
+
+\ans{ex:conj} 两方向的 $A$ 内积为 $2-2=0$。首步 $8/6=4/3$，到 $(8/3,4/3)$，梯度为 $(2/3,-4/3)$。第二步按整条直线搜索得 $-2/3$，到 $(2,2)$，梯度为零。若只允许正步长，把第二个方向反向即可。
+
+\ans{ex:gold} 区间长须不超过 $0.1$。黄金分割需 $\lceil\log(1/80)/\log\tau\rceil=10$ 次，中点法需 $\lceil\log_2 80\rceil=7$ 次。
+
+\ans{ex:wolfe} 充分下降要求 $t^2-6t\le-0.6t$，故 $0<t\le5.4$。普通曲率要求 $2t-6\ge-3$，取交集得 $[1.5,5.4]$。强曲率要求 $|2t-6|\le3$，取交集得 $[1.5,4.5]$。
 
 \end{document}
